@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Sell Products{% endblock %}
+{% block content %}
+<h2 class="mb-4">Sell Products</h2>
+
+<form method="POST">
+  <div class="mb-3">
+    <label class="form-label">Medicine</label>
+    <select name="medicine_id" class="form-select" id="medicine-select">
+      {% for med in medicines %}
+        <option value="{{ med.id }}" 
+          {% if selected_med_id and med.id == selected_med_id %}selected{% endif %}>
+          {{ med.name }} (Stock: {{ med.quantity }})
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Quantity</label>
+    <input name="quantity" id="quantity-input" type="number" 
+           class="form-control" min="1" value="1" required>
+  </div>
+
+  <button class="btn btn-success">Sell</button>
+</form>
+
+<script>
+  // Auto-focus quantity input when a medicine is pre-selected
+  (function() {
+    const select = document.getElementById('medicine-select');
+    const qty = document.getElementById('quantity-input');
+
+    try {
+      const selIndex = select.selectedIndex;
+
+      // If a medicine was preselected using ?medicine_id=...
+      if (selIndex >= 0 && select.options[selIndex].value) {
+        qty.focus();
+        qty.select();
+      }
+    } catch (e) {
+      console.log(e);
+    }
+  })();
+</script>
+{% endblock %}

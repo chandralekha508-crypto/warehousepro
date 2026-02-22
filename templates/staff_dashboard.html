@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Staff Dashboard{% endblock %}
+
+{% block content %}
+<h2 class="mb-4 fw-bold">Staff Dashboard</h2>
+
+<!-- Low Stock Alert -->
+{% if low_stock|length > 0 %}
+<div class="alert alert-danger shadow-sm mb-4">
+  <h5 class="mb-2"><i class="bi bi-exclamation-triangle-fill"></i> Low Stock Warning</h5>
+  <ul class="mb-0">
+    {% for med in low_stock %}
+      <li><strong>{{ med.name }}</strong> — Only {{ med.quantity }} left</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<!-- Dashboard Stats -->
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="card text-center p-4 shadow-sm border-0">
+      <h6>Total Medicines</h6>
+      <h2 class="fw-bold">{{ total_medicines }}</h2>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-center p-4 shadow-sm border-0">
+      <h6>Total Sales</h6>
+      <h2 class="fw-bold text-success">₹{{ total_sales }}</h2>
+    </div>
+  </div>
+</div>
+
+<!-- Chart -->
+<div class="card p-4 mb-4 shadow-sm">
+  <h5 class="mb-3 fw-semibold">Top Selling Medicines</h5>
+  <canvas id="topMedsChart" height="200"></canvas>
+  <p class="text-muted mt-3 text-center" id="noDataMsg" style="display:none;">
+    No sales data yet — make a sale to see top-selling medicines.
+  </p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// ✅ FIXED VARIABLE NAMES (was: top_meds_labels / top_meds_values)
+const labels = {{ med_labels|default([], true)|tojson }};
+const dataVals = {{ med_values|default([], true)|tojson }};
+
+if (labels.length === 0) {
+  document.getElementById("noDataMsg").style.display = "block";
+}
+
+const ctx = document.getElementById('topMedsChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'Total Sold',
+      data: dataVals,
+      backgroundColor: 'rgba(153, 102, 255, 0.7)'
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      y: { beginAtZero: true }
+    }
+  }
+});
+</script>
+{% endblock %}

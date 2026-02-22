@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Home | WarehousePro{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+  <!-- Welcome Header -->
+  <div class="text-center mb-5">
+    <h2 class="fw-bold text-primary">
+      <i class="bi bi-building-gear me-2"></i>Welcome to WarehousePro
+    </h2>
+
+    {% if session.get('role') == 'Admin' %}
+      <p class="text-muted">Hello, <b>{{ session.get('username') }}</b> 👋 — manage your pharmacy and monitor analytics in one place.</p>
+    {% elif session.get('role') == 'Staff' %}
+      <p class="text-muted">Hi, <b>{{ session.get('username') }}</b> 👋 — ready to serve customers and keep stock updated?</p>
+    {% else %}
+      <p class="text-muted">Please <a href="{{ url_for('login') }}">login</a> or <a href="{{ url_for('register') }}">register</a> to continue.</p>
+    {% endif %}
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="row g-4 mb-5">
+    <div class="col-md-4">
+      <div class="card text-center shadow-sm border-0 p-4 h-100 bg-light">
+        <i class="bi bi-capsule-pill text-primary display-5 mb-2"></i>
+        <h5>Total Medicines</h5>
+        <h2 class="fw-bold">{{ total_medicines }}</h2>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card text-center shadow-sm border-0 p-4 h-100 bg-light">
+        <i class="bi bi-currency-rupee text-success display-5 mb-2"></i>
+        <h5>Total Sales</h5>
+        <h2 class="fw-bold text-success">₹{{ "%.2f"|format(total_sales) }}</h2>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card text-center shadow-sm border-0 p-4 h-100 bg-light">
+        <i class="bi bi-exclamation-triangle text-danger display-5 mb-2"></i>
+        <h5>Low Stock Items</h5>
+        <h2 class="fw-bold text-danger">{{ low_stock|length }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <!-- Low Stock Alert -->
+  {% if low_stock|length > 0 %}
+  <div class="alert alert-warning shadow-sm mb-4">
+    ⚠️ {{ low_stock|length }} medicines are below reorder level. 
+    <a href="{{ url_for('manage_products') }}" class="alert-link">Review inventory</a>.
+  </div>
+  {% endif %}
+
+  <!-- Chart Section -->
+  <div class="card shadow-sm border-0 p-4 mb-5">
+    <h5 class="fw-bold text-primary mb-3">
+      <i class="bi bi-bar-chart-line me-2"></i>Top Selling Medicines
+    </h5>
+    <canvas id="topMedsChart" height="120"></canvas>
+  </div>
+
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('topMedsChart');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ top_meds_labels | tojson }},
+    datasets: [{
+      label: 'Total Sales (₹)',
+      data: {{ top_meds_values | tojson }},
+      backgroundColor: [
+        'rgba(54, 162, 235, 0.7)',
+        'rgba(255, 206, 86, 0.7)',
+        'rgba(75, 192, 192, 0.7)',
+        'rgba(255, 99, 132, 0.7)',
+        'rgba(153, 102, 255, 0.7)'
+      ],
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => ` ₹${ctx.formattedValue}`
+        }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: { stepSize: 500, color: '#555' },
+        title: { display: true, text: 'Sales (₹)', color: '#555' }
+      },
+      x: { ticks: { color: '#555' } }
+    }
+  }
+});
+</script>
+{% endblock %}

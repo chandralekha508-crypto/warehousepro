@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+{% block title %}AI Predictive Insights{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+  <h2 class="text-center fw-bold text-primary mb-4">
+    AI Predictive Insights Dashboard
+  </h2>
+
+  <!-- Forecast Action Buttons -->
+  <div class="text-center mb-4 d-flex justify-content-center flex-wrap gap-3">
+    <a href="{{ url_for('regenerate_forecast') }}" class="btn btn-primary btn-lg">
+      🔄 Regenerate AI Forecast
+    </a>
+    <a href="{{ url_for('generate_jan_to_sep_sales') }}" class="btn btn-success btn-lg">
+      📅 Generate Jan–Sep 2025 Sales
+    </a>
+  </div>
+
+  <!-- Forecast Chart -->
+  <div class="card shadow-sm p-3 mb-4">
+    <h5 class="text-center text-success mb-3">📈 Forecast Visualization</h5>
+    {% if forecast_image %}
+      <div class="text-center">
+        <img src="{{ url_for('static', filename='weather_behavior_forecast.png') }}"
+             class="img-fluid rounded shadow-sm border"
+             style="max-width: 55%; height: auto; border-radius: 10px;" alt="Forecast Chart">
+      </div>
+    {% else %}
+      <div class="alert alert-warning text-center">
+        ⚠ No forecast chart found. Please click "Regenerate AI Forecast".
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Seasonal Medicine Forecast -->
+  <div class="card shadow-sm p-3">
+    <h5 class="text-center text-secondary mb-4">🌤️ Seasonal Medicine Forecast</h5>
+    {% if seasonal_forecast %}
+      {% for season, data in seasonal_forecast.items() %}
+      <div class="mb-4">
+        <h5 class="fw-bold text-center text-primary border-bottom pb-2">{{ season }}</h5>
+        <div class="row">
+          <div class="col-md-6">
+            <div class="card bg-light border-success shadow-sm mb-3">
+              <div class="card-body">
+                <h6 class="text-success fw-bold mb-2">⬆ High Demand Medicines</h6>
+                <ul class="list-group list-group-flush small">
+                  {% for med in data.high %}
+                    <li class="list-group-item py-1">{{ med }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="card bg-light border-danger shadow-sm mb-3">
+              <div class="card-body">
+                <h6 class="text-danger fw-bold mb-2">⬇ Low Demand Medicines</h6>
+                <ul class="list-group list-group-flush small">
+                  {% for med in data.low %}
+                    <li class="list-group-item py-1">{{ med }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="alert alert-info text-center">
+        ℹ No forecast data found. Please regenerate the AI forecast.
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Monthly Summary with Line Chart -->
+  <div class="card shadow-sm p-3 mt-5 mb-4">
+    <h5 class="text-center text-secondary mb-4">📅 Monthly Sales & Expenditure Summary</h5>
+
+    {% if monthly_summary %}
+      <div class="d-flex justify-content-center">
+        <div style="width: 820px; height: 260px; background: #111; border-radius: 12px; padding: 10px;">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+
+      <table class="table table-bordered table-striped text-center mt-4">
+        <thead class="table-success">
+          <tr>
+            <th>Month</th>
+            <th>Total Sales (₹)</th>
+            <th>Total Expenditure (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in monthly_summary %}
+          <tr>
+            <td>{{ m.month }}</td>
+            <td>{{ m.total_sales }}</td>
+            <td>{{ m.total_expenditure }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="text-center text-muted">No monthly data available yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- NEW: Monthly Predictions Selector (Next Year) -->
+  <div class="card shadow-sm p-3 mb-4">
+    <h5 class="text-center text-secondary mb-4">🔮 Predicted Sales & Profit — Next Year</h5>
+
+    <div class="row justify-content-center mb-3">
+      <div class="col-auto">
+        <label class="small mb-1">Select month:</label>
+        <select id="predMonthSelect" class="form-select">
+          <option value="">— Choose month —</option>
+          {% for m in months_next_year %}
+            <option value="{{ m }}">{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-auto align-self-end">
+        <button id="showPredBtn" class="btn btn-primary">Show</button>
+      </div>
+    </div>
+
+    <div id="predResult" class="text-center" style="display:none;">
+      <h6 id="predMonthLabel" class="fw-bold text-primary"></h6>
+
+      <div class="row justify-content-center mt-3">
+        <div class="col-md-3">
+          <div class="card border-success shadow-sm">
+            <div class="card-body">
+              <small class="text-muted">Predicted Sales</small>
+              <h4 id="predSales" class="fw-bold mt-2">₹ 0.00</h4>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card border-info shadow-sm">
+            <div class="card-body">
+              <small class="text-muted">Predicted Profit</small>
+              <h4 id="predProfit" class="fw-bold mt-2">₹ 0.00</h4>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card border-warning shadow-sm">
+            <div class="card-body">
+              <small class="text-muted">Predicted Qty (units)</small>
+              <h4 id="predQty" class="fw-bold mt-2">0</h4>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-muted small mt-3">Estimates are AI-assisted and based on historical trends + seasonality.</p>
+    </div>
+
+    <!-- optional: small table for the 12 months (kept hidden by default, user didn't want full-year shown) -->
+    <div id="predTableWrap" style="display:none;" class="mt-4">
+      <h6 class="text-center small text-muted">All months (hidden by default)</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered text-center">
+          <thead class="table-light">
+            <tr>
+              <th>Month</th>
+              <th>Predicted Sales (₹)</th>
+              <th>Predicted Profit (₹)</th>
+              <th>Predicted Qty</th>
+            </tr>
+          </thead>
+          <tbody id="predTableBody">
+            <!-- filled by JS if user wants to view all -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Medicines per Month (UPGRADED: keep controls, but cards hidden until user chooses) -->
+  <div class="card shadow-sm p-3 mb-4">
+    <h5 class="text-center text-secondary mb-4">💊 Top Selling Medicines by Month</h5>
+
+    {% if top_meds_by_month %}
+    <!-- Filter controls -->
+    <div class="mb-3 d-flex flex-column flex-md-row align-items-start gap-2">
+      <div class="d-flex gap-2 align-items-center">
+        <label class="small mb-0 me-1">Show single month:</label>
+        <select id="singleMonthSelect" class="form-select form-select-sm" style="min-width:170px;">
+          <option value="__none__">— Select —</option>
+          {% for month in top_meds_by_month.keys() | list %}
+            <option value="{{ month }}">{{ month }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="d-flex gap-2 align-items-center ms-md-3">
+        <label class="small mb-0 me-1">Range:</label>
+        <select id="startMonth" class="form-select form-select-sm" style="min-width:150px;">
+          <option value="">Start</option>
+          {% for month in top_meds_by_month.keys() | list %}
+            <option value="{{ month }}">{{ month }}</option>
+          {% endfor %}
+        </select>
+
+        <select id="endMonth" class="form-select form-select-sm" style="min-width:150px;">
+          <option value="">End</option>
+          {% for month in top_meds_by_month.keys() | list %}
+            <option value="{{ month }}">{{ month }}</option>
+          {% endfor %}
+        </select>
+
+        <button id="applyRange" class="btn btn-outline-primary btn-sm">Apply</button>
+        <button id="clearFilters" class="btn btn-outline-secondary btn-sm">Clear</button>
+      </div>
+    </div>
+
+    <div class="mb-2">
+      <small class="text-muted">Note: Cards are hidden by default. Select a single month or apply a range to display results.</small>
+    </div>
+
+    <!-- Cards container -->
+    <div id="topMedsContainer" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+      {% for month, meds in top_meds_by_month | dictsort(reverse=True) %}
+      <div class="col month-card" data-month="{{ month }}" style="display:none;">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header text-center fw-bold" style="background-color: #000; color: white;">
+            {{ month }}
+          </div>
+          <div class="card-body p-2">
+            <ul class="list-group list-group-flush small">
+              {% for m in meds | sort(attribute='qty', reverse=True) %}
+              <li class="list-group-item d-flex justify-content-between align-items-center py-1 px-2">
+                <div class="d-flex flex-column">
+                  <span class="fw-medium">{{ m.name }}</span>
+                  <small class="text-muted">
+                    Stock:
+                    {%- set stock_val = (m.get('stock') if m.get('stock') is not none else (m.get('quantity') if m.get('quantity') is not none else None)) -%}
+                    {{ stock_val if stock_val is not none else 'N/A' }}
+                  </small>
+                </div>
+
+                <div class="text-end">
+                  <span class="badge bg-success" style="font-size:0.75rem; min-width:40px; display:inline-block;">
+                    {{ m.qty }}
+                  </span>
+                </div>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+      <p class="text-center text-muted">No top medicines data available yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Coming Month Season-Based Prediction -->
+  <div class="card shadow-sm p-3 text-center mt-4">
+    <h5 class="text-secondary">🌤️ Coming Month Season-Based Sales Prediction</h5>
+
+    {% if predicted_next_sales %}
+      <div class="mt-3">
+        <h6 class="fw-bold text-primary">Predicted for {{ next_month_name }} ({{ current_season }} Season)</h6>
+        <h3 class="text-success fw-bold mt-2">
+          ₹ {{ predicted_next_sales }}
+        </h3>
+        <p class="text-muted small">
+          Based on seasonal behavior and recent sales trend.
+        </p>
+      </div>
+
+      {% if seasonal_forecast and current_season in seasonal_forecast %}
+      <div class="row justify-content-center mt-4">
+        <div class="col-md-5">
+          <div class="card border-success shadow-sm">
+            <div class="card-body">
+              <h6 class="text-success fw-bold mb-2">⬆ Expected High Demand</h6>
+              <ul class="list-group list-group-flush small">
+                {% for med in seasonal_forecast[current_season].high[:5] %}
+                  <li class="list-group-item py-1">{{ med }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-5">
+          <div class="card border-danger shadow-sm">
+            <div class="card-body">
+              <h6 class="text-danger fw-bold mb-2">⬇ Expected Low Demand</h6>
+              <ul class="list-group list-group-flush small">
+                {% for med in seasonal_forecast[current_season].low[:5] %}
+                  <li class="list-group-item py-1">{{ med }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    {% else %}
+      <p class="text-muted mt-3">Sales prediction unavailable for next month.</p>
+    {% endif %}
+  </div>
+
+  <!-- Footer -->
+  <p class="text-center text-muted small mt-4">
+    Last updated: {{ datetime_now.strftime('%Y-%m-%d %H:%M:%S') }}
+  </p>
+</div>
+
+<!-- Chart.js + Plugin -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Monthly summary chart (existing)
+  const dataFromServer = {{ monthly_summary | tojson | safe }};
+  if (dataFromServer && dataFromServer.length > 0) {
+    const months = dataFromServer.map(d => d.month.replace(" {{ datetime_now.year }}", "").split(" ")[0].slice(0, 3));
+    const sales = dataFromServer.map(d => parseFloat(d.total_sales) || 0);
+    const ctx = document.getElementById("monthlyChart").getContext("2d");
+    new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: months,
+        datasets: [{
+          label: "Total Sales (₹)",
+          data: sales,
+          borderColor: "#FFA500",
+          backgroundColor: "rgba(255,165,0,0.2)",
+          borderWidth: 2,
+          tension: 0.3,
+          fill: false,
+          pointBackgroundColor: "#FF69B4",
+          pointBorderColor: "#FF69B4",
+          pointRadius: 5,
+          pointHoverRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 1200, easing: "easeInOutQuad" },
+        plugins: {
+          legend: { display: false },
+          datalabels: {
+            color: "#FF69B4",
+            align: "top",
+            font: { weight: "bold", size: 12 },
+            formatter: v => v ? v.toLocaleString() : ""
+          }
+        },
+        layout: { padding: { left: 20, right: 20 } },
+        scales: {
+          x: {
+            ticks: { color: "#1E90FF", font: { size: 13, weight: "bold" }, padding: 10 },
+            title: { display: true, text: "Months", color: "#aaa" }, grid: { color: "#004080" }
+          },
+          y: {
+            ticks: { color: "#eee", font: { size: 13 } },
+            title: { display: true, text: "Total Sales (₹)", color: "#aaa" },
+            grid: { color: "#004080" }, beginAtZero: true
+          }
+        }
+      },
+      plugins: [ChartDataLabels]
+    });
+  }
+
+  // --- Prediction display logic (new) ---
+  const preds = {{ monthly_predictions | tojson | safe }};
+  const predSelect = document.getElementById('predMonthSelect');
+  const showBtn = document.getElementById('showPredBtn');
+  const predResult = document.getElementById('predResult');
+  const predMonthLabel = document.getElementById('predMonthLabel');
+  const predSales = document.getElementById('predSales');
+  const predProfit = document.getElementById('predProfit');
+  const predQty = document.getElementById('predQty');
+  const predTableWrap = document.getElementById('predTableWrap');
+  const predTableBody = document.getElementById('predTableBody');
+
+  function showPredictionFor(monthLabel) {
+    if (!monthLabel) {
+      predResult.style.display = 'none';
+      return;
+    }
+    const p = preds.find(x => x.month === monthLabel);
+    if (!p) {
+      predResult.style.display = 'none';
+      return;
+    }
+    predMonthLabel.textContent = p.month + " — " + p.season;
+    predSales.textContent = "₹ " + p.predicted_sales.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+    predProfit.textContent = "₹ " + p.predicted_profit.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+    predQty.textContent = p.predicted_qty.toLocaleString();
+    predResult.style.display = '';
+  }
+
+  showBtn.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    const sel = predSelect.value;
+    if (!sel) return;
+    showPredictionFor(sel);
+  });
+
+  // optional: fill full-year table only if user inspects (keeps UI light by default)
+  predTableBody.innerHTML = '';
+  preds.forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.month}</td>
+                    <td>${p.predicted_sales.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+                    <td>${p.predicted_profit.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+                    <td>${p.predicted_qty.toLocaleString()}</td>`;
+    predTableBody.appendChild(tr);
+  });
+
+  // show/hide full table when user double-clicks the header (conservative UI)
+  // (not shown by default)
+  // To reveal full-year table programmatically, set predTableWrap.style.display = '' elsewhere.
+});
+</script>
+
+<!-- Filtering script for Top Medicines by Month (modified to keep cards hidden initially) -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Collect months (order as in selects)
+  const monthOptions = Array.from(document.querySelectorAll('#singleMonthSelect option'))
+                          .filter(o => o.value && o.value !== '__none__')
+                          .map(o => o.value);
+
+  const container = document.getElementById('topMedsContainer');
+  if (!container) return;
+  const cards = Array.from(container.querySelectorAll('.month-card'));
+
+  const singleSelect = document.getElementById('singleMonthSelect');
+  const startSelect = document.getElementById('startMonth');
+  const endSelect = document.getElementById('endMonth');
+  const applyBtn = document.getElementById('applyRange');
+  const clearBtn = document.getElementById('clearFilters');
+
+  function hideAllCards() {
+    cards.forEach(c => c.style.display = 'none');
+  }
+
+  function showAllCards() {
+    cards.forEach(c => c.style.display = '');
+  }
+
+  function filterToSingle(month) {
+    if (!month || month === '__none__') {
+      hideAllCards();
+      return;
+    }
+    cards.forEach(c => {
+      c.style.display = (c.dataset.month === month) ? '' : 'none';
+    });
+  }
+
+  function filterRange(start, end) {
+    // If start or end missing, treat accordingly
+    if (!start && !end) {
+      hideAllCards();
+      return;
+    }
+
+    // build index lookup
+    const idxMap = {};
+    monthOptions.forEach((m, idx) => idxMap[m] = idx);
+
+    // if start or end not present in map, hide all
+    if ((start && !(start in idxMap)) || (end && !(end in idxMap))) {
+      cards.forEach(c => c.style.display = 'none');
+      return;
+    }
+
+    let sIdx = start ? idxMap[start] : 0;
+    let eIdx = end ? idxMap[end] : (monthOptions.length - 1);
+
+    // if start comes after end, swap
+    if (sIdx > eIdx) {
+      const tmp = sIdx; sIdx = eIdx; eIdx = tmp;
+    }
+
+    cards.forEach(c => {
+      const mi = idxMap[c.dataset.month];
+      if (mi === undefined) {
+        c.style.display = 'none';
+      } else {
+        c.style.display = (mi >= sIdx && mi <= eIdx) ? '' : 'none';
+      }
+    });
+  }
+
+  // Single select change clears range selects
+  singleSelect.addEventListener('change', function () {
+    const val = singleSelect.value;
+    if (val === '__none__') {
+      startSelect.selectedIndex = 0;
+      endSelect.selectedIndex = 0;
+      hideAllCards();
+    } else {
+      // clear range selects to avoid conflicting filter UI
+      startSelect.selectedIndex = 0;
+      endSelect.selectedIndex = 0;
+      filterToSingle(val);
+    }
+  });
+
+  applyBtn.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    const s = startSelect.value || null;
+    const e = endSelect.value || null;
+    // clear single select to avoid conflict
+    singleSelect.value = '__none__';
+    filterRange(s, e);
+  });
+
+  clearBtn.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    singleSelect.value = '__none__';
+    startSelect.selectedIndex = 0;
+    endSelect.selectedIndex = 0;
+    hideAllCards();
+  });
+
+  // Initialize — hide all cards by default (per your request not to show full-year data)
+  hideAllCards();
+});
+</script>
+{% endblock %}

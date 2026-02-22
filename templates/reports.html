@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Sales Reports{% endblock %}
+
+{% block content %}
+<style>
+  /* 👇 Fix button alignment with date fields */
+  form.d-flex {
+    align-items: flex-end !important;
+  }
+</style>
+
+<div class="container mt-4">
+  <h2 class="text-center text-primary fw-bold mb-4">📊 Sales Reports</h2>
+
+  <!-- Filter Form -->
+  <form method="GET" class="d-flex justify-content-center align-items-center mb-4 flex-wrap">
+    <div class="me-3 mb-2">
+      <label for="start_date" class="form-label fw-semibold">Start Date:</label>
+      <input type="date" name="start_date" id="start_date" class="form-control"
+             value="{{ start_date if start_date else '' }}">
+    </div>
+    <div class="me-3 mb-2">
+      <label for="end_date" class="form-label fw-semibold">End Date:</label>
+      <input type="date" name="end_date" id="end_date" class="form-control"
+             value="{{ end_date if end_date else '' }}">
+    </div>
+    <div class="d-flex mb-2">
+      <button class="btn btn-primary me-2">Filter</button>
+      {% if start_date and end_date %}
+      <a href="{{ url_for('export_reports_csv', start_date=start_date, end_date=end_date) }}" class="btn btn-success">
+        ⬇ Export CSV
+      </a>
+      {% else %}
+      <a href="{{ url_for('export_reports_csv') }}" class="btn btn-success">⬇ Export All CSV</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- Summary Cards -->
+  <div class="row mb-4 text-center">
+    <div class="col-md-4 mb-3">
+      <div class="card border-primary shadow-sm">
+        <div class="card-body">
+          <h5 class="text-muted">Total Transactions</h5>
+          <h2 class="fw-bold text-primary">{{ total_transactions }}</h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card border-success shadow-sm">
+        <div class="card-body">
+          <h5 class="text-muted">Total Sales Value (₹)</h5>
+          <h2 class="fw-bold text-success">{{ "%.2f"|format(total_sales) }}</h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card border-info shadow-sm">
+        <div class="card-body">
+          <h5 class="text-muted">Report Period</h5>
+          {% if start_date and end_date %}
+            <p class="fw-semibold text-dark">{{ start_date }} → {{ end_date }}</p>
+          {% else %}
+            <p class="text-secondary">All Time</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sales Table -->
+  {% if sales and sales|length > 0 %}
+  <div class="table-responsive shadow-sm rounded">
+    <table class="table table-striped align-middle">
+      <thead class="table-primary text-center">
+        <tr>
+          <th>#</th>
+          <th>Medicine</th>
+          <th>Quantity Sold</th>
+          <th>Total Price (₹)</th>
+          <th>Sold At</th>
+          <th>Sold By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sales %}
+        <tr class="text-center">
+          <td>{{ loop.index }}</td>
+          <td>{{ s.medicine.name if s.medicine else '-' }}</td>
+          <td>{{ s.quantity_sold }}</td>
+          <td>{{ "%.2f"|format(s.total_price) }}</td>
+          <td>{{ s.sold_at.strftime('%Y-%m-%d %H:%M') if s.sold_at else '-' }}</td>
+          <td>{{ s.user.username if s.user else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert alert-warning text-center mt-4">
+    ⚠ No sales records found for the selected period.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

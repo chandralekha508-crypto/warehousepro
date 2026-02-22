@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Scan Medicine{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h2 class="text-center text-primary fw-bold mb-4">🔍 Scan Medicine Barcode</h2>
+
+  <form method="POST" class="text-center mb-4">
+    <label class="form-label fs-5">Enter Barcode:</label>
+    <input type="text" name="barcode" class="form-control w-50 d-inline" placeholder="e.g. 8901010000001" required>
+    <button class="btn btn-primary ms-2">Scan</button>
+  </form>
+
+  {% if barcode %}
+    {% if medicine %}
+    <div class="card shadow-lg border-success">
+      <div class="card-body">
+        <h4 class="text-success fw-bold">{{ medicine.name }}</h4>
+        <p><strong>Category:</strong> {{ medicine.category }}</p>
+        <p><strong>Description:</strong> {{ medicine.description }}</p>
+        <p><strong>Manufacturer:</strong> {{ medicine.manufacturer }}</p>
+        <p><strong>Price:</strong> ₹{{ "%.2f"|format(medicine.price) }}</p>
+        <p><strong>Stock:</strong> {{ medicine.quantity }}</p>
+        <p><strong>Expiry:</strong> {{ medicine.expiry_date.strftime('%Y-%m-%d') }}</p>
+        <p><strong>Barcode:</strong> {{ medicine.barcode }}</p>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning text-center">
+      Medicine not found for barcode: <strong>{{ barcode }}</strong>
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

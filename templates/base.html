@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Warehouse Inventory{% endblock %}</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --primary-color: #001f3f;
+      --primary-light: #003366;
+      --accent-color: #00509e;
+      --text-dark: #1a1a1a;
+      --text-light: #f8f9fa;
+      --bg-light: #f2f4f7;
+    }
+
+    body {
+      background-color: var(--bg-light);
+      color: var(--text-dark);
+    }
+
+    .navbar {
+      background-color: var(--primary-color);
+    }
+    .navbar-brand, .nav-link {
+      color: var(--text-light) !important;
+      transition: color 0.3s ease;
+    }
+    .navbar-brand:hover, .nav-link:hover {
+      color: #b0c4de !important;
+    }
+    .navbar-nav .nav-item .nav-link.active {
+      background-color: var(--primary-light);
+      border-radius: 8px;
+    }
+
+    .container {
+      margin-top: 2rem;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-color);
+      border: none;
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-light);
+    }
+
+    footer {
+      background-color: #000;
+      color: #f1f1f1;
+      padding: 2rem 0 1rem 0;
+      margin-top: 3rem;
+    }
+
+    footer h5 {
+      color: #ffffff;
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+
+    footer ul li {
+      margin-bottom: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    footer a {
+      text-decoration: none;
+      color: #ddd;
+    }
+
+    footer a:hover {
+      color: #fff;
+    }
+
+    .social-icons a {
+      font-size: 1.5rem;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .social-icons a:hover {
+      transform: scale(1.2);
+      opacity: 0.85;
+    }
+
+    .footer-bottom {
+      border-top: 1px solid #444;
+      margin-top: 1.5rem;
+      padding-top: 0.8rem;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-bold" href="{{ url_for('home') }}">💊 WarehousePro</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          {% if session.get('role') == 'Admin' %}
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'manage_products' %}active{% endif %}" href="{{ url_for('manage_products') }}">Manage Products</a></li>
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}" href="{{ url_for('reports') }}">Reports</a></li>
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'predictive_insights' %}active{% endif %}" href="{{ url_for('predictive_insights') }}">Predictive Insights</a></li>
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'sell_products' %}active{% endif %}" href="{{ url_for('sell_products') }}">Sell</a></li>
+
+            <!-- Alternatives nav item for Admin -->
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'alternatives' %}active{% endif %}" href="{{ url_for('alternatives') }}">Alternatives</a></li>
+
+          {% elif session.get('role') == 'Staff' %}
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'staff_dashboard' %}active{% endif %}" href="{{ url_for('staff_dashboard') }}">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'sell_products' %}active{% endif %}" href="{{ url_for('sell_products') }}">Sell</a></li>
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'scan' %}active{% endif %}" href="{{ url_for('scan') }}">Scan</a></li>
+
+            <!-- Alternatives nav item for Staff -->
+            <li class="nav-item"><a class="nav-link {% if request.endpoint == 'alternatives' %}active{% endif %}" href="{{ url_for('alternatives') }}">Alternatives</a></li>
+
+          {% endif %}
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'about' %}active{% endif %}" href="{{ url_for('about') }}">About</a></li>
+        </ul>
+
+        <ul class="navbar-nav">
+          {% if session.get('username') %}
+            <li class="nav-item">
+              <span class="nav-link text-light">👋 {{ session.username }} ({{ session.role }})</span>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-light" href="{{ url_for('logout') }}">Logout</a>
+            </li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('register') }}">Register</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show mt-3" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ====== FOOTER ====== -->
+  <footer>
+    <div class="container">
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <h5>Warehouse Web Tools</h5>
+          <ul class="list-unstyled">
+            <li>Inventory Calculator</li>
+            <li>Stock Tracker</li>
+            <li>Sales Report Generator</li>
+            <li>Demand Forecast Tool</li>
+            <li>Reorder Alert System</li>
+            <li>Profit Estimator</li>
+          </ul>
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <h5>Report Formats</h5>
+          <ul class="list-unstyled">
+            <li>Sales Summary</li>
+            <li>Monthly Stock Report</li>
+            <li>Seasonal Prediction Report</li>
+            <li>Purchase Report</li>
+            <li>Warehouse Efficiency Format</li>
+            <li>Profit-Loss Report</li>
+          </ul>
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <h5>Contact Info</h5>
+          <p class="mb-1"><strong>Address:</strong><br>
+            Jain (Deemed-to-be) University<br>
+            #44/4, District Fund Road,<br>
+            Jayanagar 9th Block,<br>
+            Bengaluru, Karnataka, India - 560069
+          </p>
+          <p class="mb-1"><strong>Phone:</strong> +91 70228 97595</p>
+          <p class="mb-3"><strong>Email:</strong> chandralekha508@gmail.com</p>
+
+          <div class="social-icons d-flex gap-3">
+            <a href="#" class="text-danger" title="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="#" class="text-primary" title="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href="#" class="text-success" title="Play Store"><i class="bi bi-google-play"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- ✅ Fixed About Us link -->
+      <div class="footer-bottom d-flex flex-column flex-md-row justify-content-between align-items-center">
+        <div class="text-center text-md-start mb-2 mb-md-0">
+          <a href="{{ url_for('about') }}" class="me-3">About Us</a>
+          <a href="#">Terms & Conditions</a>
+        </div>
+        <div class="text-center text-md-end">
+          <small>&copy; 2025 Warehouse and Inventory Management with Predictive Analysis. All Rights Reserved.</small>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Medicine Alternatives{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="mb-0">Medicine Alternatives</h2>
+      <small class="text-muted">Quick substitutes for your top-selling medicines by category</small>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="{{ url_for('manage_products') }}">Manage Products</a>
+      <a class="btn btn-primary" href="{{ url_for('staff_dashboard') }}">Back to Dashboard</a>
+    </div>
+  </div>
+
+  <div class="row mb-3">
+    <div class="col-md-8">
+      <input id="alt-search" class="form-control" type="search"
+             placeholder="Search categories, top products, or alternatives...">
+    </div>
+    <div class="col-md-4 text-end">
+      <button id="clear-search" class="btn btn-sm btn-outline-secondary">Clear</button>
+    </div>
+  </div>
+
+  {% if not results %}
+  <div class="alert alert-warning">
+    No categories or medicines found yet. Add medicines to see alternatives here.
+  </div>
+  {% endif %}
+
+  <div class="row" id="alternatives-grid">
+    {% for r in results %}
+    <div class="col-lg-6 col-xl-4 mb-4 alt-card"
+         data-category="{{ r.category|lower }}"
+         data-top="{{ r.top_med.name|lower if r.top_med }}">
+      <div class="card shadow-sm h-100">
+        <div class="card-body d-flex flex-column">
+
+          <div class="d-flex align-items-start">
+            <div class="me-3" style="min-width:110px;">
+              <div class="bg-light rounded-3 d-flex align-items-center justify-content-center"
+                   style="width:96px;height:96px;">
+                <i class="bi bi-capsule fs-2 text-primary"></i>
+              </div>
+            </div>
+
+            <div class="flex-grow-1">
+              <h5 class="mb-1 text-truncate card-category">{{ r.category }}</h5>
+
+              {% if r.top_med %}
+                <div class="small text-muted mb-1">Top product</div>
+                <div class="fw-semibold card-topname">{{ r.top_med.name }}</div>
+                <div class="small text-muted">
+                  {{ r.top_med.manufacturer }} · ₹{{ r.top_med.price }}
+                </div>
+                <div class="small text-muted">Stock: {{ r.top_med.quantity }}</div>
+              {% endif %}
+
+              <div class="text-end mt-2">
+                {% if r.top_med %}
+                <a class="btn btn-sm btn-outline-primary"
+                   href="{{ url_for('sell_products', medicine_id=r.top_med.id) }}">
+                  Sell
+                </a>
+                {% endif %}
+              </div>
+
+              <hr>
+
+              <div class="small text-muted mb-2">Alternatives</div>
+
+              <div class="row g-2">
+                {% for alt in r.alternatives %}
+                <div class="col-12 alt-item" data-altname="{{ alt.name|lower }}">
+                  <div class="p-2 border rounded-2 d-flex justify-content-between">
+                    <div>
+                      <div class="fw-semibold">{{ alt.name }}</div>
+                      <div class="small text-muted">{{ alt.manufacturer }} · ₹{{ alt.price }}</div>
+                      <div class="small text-muted">Stock: {{ alt.quantity }}</div>
+                    </div>
+                    <div class="d-flex flex-column align-items-end">
+                      <a class="btn btn-sm btn-outline-primary mb-2"
+                         href="{{ url_for('sell_products', medicine_id=alt.id) }}">
+                         Sell
+                      </a>
+                    </div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-2 border-top d-flex justify-content-between">
+            <small class="text-muted">Source: System suggestions</small>
+            <a class="btn btn-sm btn-link" href="{{ url_for('reports') }}">View Sales</a>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+  (function() {
+    const searchInput = document.getElementById('alt-search');
+    const clearBtn = document.getElementById('clear-search');
+    const cards = Array.from(document.querySelectorAll('.alt-card'));
+
+    function norm(t) { return (t || "").toLowerCase(); }
+
+    function filterCards() {
+      const q = norm(searchInput.value);
+      cards.forEach(card => {
+        const cat = norm(card.dataset.category);
+        const top = norm(card.dataset.top);
+        const altNames = Array.from(card.querySelectorAll('.alt-item'))
+                       .map(a => norm(a.dataset.altname));
+        const match = (!q || cat.includes(q) || top.includes(q)
+                        || altNames.some(n => n.includes(q)));
+        card.style.display = match ? "" : "none";
+      });
+    }
+
+    searchInput.addEventListener("input", filterCards);
+    clearBtn.addEventListener("click", () => { searchInput.value = ""; filterCards(); });
+  })();
+</script>
+
+{% endblock %}
